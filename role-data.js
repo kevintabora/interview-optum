@@ -241,6 +241,93 @@
       `,
     },
     {
+      id: "pdc-measurement",
+      type: "guide",
+      group: "start",
+      navIcon: "chart",
+      title: "Measurement",
+      searchText: "Measurement Early Careers balanced dashboard demand attraction selection experience development conversion retention mobility equity headcount targets forecast accuracy applications school reach candidate NPS intern NPS manager NPS learning completion project quality skill ratings return offers full-time offers placement quality representation.",
+      html: `
+        <div class="guide-strategy measurement-page">
+          <h2>Measurement</h2>
+          <p class="strategy-lead">Early Careers needs measurement because it uses real money, manager time, recruiter time, and candidate trust. But the metrics must match the goal. A program can hire many people and still fail if they leave quickly or do not grow.</p>
+
+          <section class="measurement-intro-card">
+            <p>The dashboard below combines UHG's program metrics with research-backed outcomes such as employment, earnings, satisfaction, commitment, and career development.</p>
+            <span>Sources used in the crash course: Allen et al., 2004; Bauer &amp; Erdogan, 2011; Bolli et al., 2021; UnitedHealth Group, 2026l.</span>
+          </section>
+
+          <section class="measurement-dashboard" aria-label="Balanced Early Careers measurement dashboard">
+            <div class="measurement-dashboard-heading">
+              <span>Balanced dashboard</span>
+              <strong>Match the metric to the goal</strong>
+            </div>
+            <div class="measurement-table-wrap">
+              <table class="measurement-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Metric type</th>
+                    <th scope="col">Examples</th>
+                    <th scope="col">Why it matters</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Demand</td>
+                    <td>Headcount targets, forecast accuracy, role mix.</td>
+                    <td>Shows whether the program matches business need.</td>
+                  </tr>
+                  <tr>
+                    <td>Attraction</td>
+                    <td>Applications, school reach, source mix, event conversion.</td>
+                    <td>Shows whether the right talent is finding the program.</td>
+                  </tr>
+                  <tr>
+                    <td>Selection</td>
+                    <td>Interview pass rate, offer rate, acceptance rate.</td>
+                    <td>Shows funnel health and candidate competitiveness.</td>
+                  </tr>
+                  <tr>
+                    <td>Experience</td>
+                    <td>Candidate NPS, intern NPS, manager NPS, onboarding completion.</td>
+                    <td>Shows whether the program feels clear, useful, and supportive.</td>
+                  </tr>
+                  <tr>
+                    <td>Development</td>
+                    <td>Learning completion, project quality, skill ratings, feedback frequency.</td>
+                    <td>Shows whether learning is happening.</td>
+                  </tr>
+                  <tr>
+                    <td>Conversion</td>
+                    <td>Return offers, full-time offers, acceptance, placement quality.</td>
+                    <td>Shows whether the program creates future hires.</td>
+                  </tr>
+                  <tr>
+                    <td>Retention and mobility</td>
+                    <td>1-year and 2-year retention, promotion, internal moves.</td>
+                    <td>Shows whether hires stay and grow.</td>
+                  </tr>
+                  <tr>
+                    <td>Equity</td>
+                    <td>Representation, access by school type, pay, location support, subgroup outcomes.</td>
+                    <td>Shows whether opportunity is broad and fair.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="measurement-references">
+            <h3>References</h3>
+            <p>Allen, T. D., Eby, L. T., Poteet, M. L., Lentz, E., &amp; Lima, L. (2004). Career benefits associated with mentoring for proteges: A meta-analysis. <em>Journal of Applied Psychology, 89</em>(1), 127-136. https://doi.org/10.1037/0021-9010.89.1.127</p>
+            <p>Bauer, T. N., &amp; Erdogan, B. (2011). Organizational socialization: The effective onboarding of new employees. In S. Zedeck (Ed.), <em>APA handbook of industrial and organizational psychology</em>. https://doi.org/10.1037/12171-002</p>
+            <p>Bolli, T., Caves, K., &amp; Oswald-Egg, M. E. (2021). Valuable experience: How university internships affect graduates' income. <em>Research in Higher Education, 62</em>, 1198-1247. https://doi.org/10.1007/s11162-021-09637-9</p>
+            <p>UnitedHealth Group. (2026l). <em>Sales and Account Management program overview</em>. Internal presentation provided by user.</p>
+          </section>
+        </div>
+      `,
+    },
+    {
       id: "pdc-projects",
       type: "guide",
       group: "start",

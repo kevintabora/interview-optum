@@ -219,7 +219,8 @@
     const isFrameworkPage = page.id.includes("framework");
     const isQuestionMapPage = page.id.includes("questions-map");
     const isProjectsPage = page.id.includes("projects");
-    elements.answerPanel.classList.toggle("wide-guide-panel", isFrameworkPage || isQuestionMapPage || isProjectsPage);
+    const isMeasurementPage = page.id.includes("measurement");
+    elements.answerPanel.classList.toggle("wide-guide-panel", isFrameworkPage || isQuestionMapPage || isProjectsPage || isMeasurementPage);
     elements.answerPanel.classList.toggle("framework-guide-panel", isFrameworkPage);
     elements.answerPanel.classList.toggle("question-map-guide-panel", isQuestionMapPage);
     elements.answerHeading.hidden = true;
@@ -541,6 +542,9 @@
     }
     if (name === "briefcase") {
       return '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1"/><path d="M4 7h16v12H4z"/><path d="M4 12h16"/><path d="M10 12v2h4v-2"/></svg>';
+    }
+    if (name === "chart") {
+      return '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 16V11"/><path d="M12 16V8"/><path d="M16 16v-3"/><path d="M7 7h2M11 5h2M15 10h2"/></svg>';
     }
     return '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v16H6.5A2.5 2.5 0 0 0 4 21.5v-16ZM20 5.5A2.5 2.5 0 0 0 17.5 3H13v16h4.5a2.5 2.5 0 0 1 2.5 2.5v-16Z"/></svg>';
   }
