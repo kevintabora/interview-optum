@@ -19,6 +19,7 @@
     activeTab: "main-answer",
     focusedNavIndex: 0,
     showCues: false,
+    mapQueries: {},
   };
 
   const elements = {
@@ -54,29 +55,12 @@
     panels: Array.from(document.querySelectorAll(".tab-panel")),
   };
 
-  function normalize(value) {
-    return value.toLowerCase().replace(/\s+/g, " ").trim();
+  function rankedResults(query) {
+    return window.InterviewSearch.rank(data.items, query, Object.fromEntries(data.groups.map((group) => [group.id, group.label])));
   }
 
-  function searchableText(question) {
-    return normalize([
-      question.title,
-      question.question,
-      question.competency,
-      question.script,
-      (question.points || []).join(" "),
-      (question.followUps || []).map((item) => `${item.question} ${item.points.join(" ")}`).join(" "),
-      question.searchText,
-      question.group,
-      (question.keywords || []).join(" "),
-    ].join(" "));
-  }
-
-  function matchesQuery(question) {
-    if (!state.query) return true;
-    const terms = normalize(state.query).split(" ").filter(Boolean);
-    const haystack = searchableText(question);
-    return terms.every((term) => haystack.includes(term));
+  function visibleQuestions() {
+    return state.query.trim() ? rankedResults(state.query).map((result) => result.item) : data.items;
   }
 
   function getSelected() {
@@ -88,7 +72,7 @@
   }
 
   function renderNavigation() {
-    const visible = data.items.filter(matchesQuery);
+    const visible = visibleQuestions();
     const visibleIds = new Set(visible.map((question) => question.id));
 
     if (visible.length && !visibleIds.has(state.selectedId)) {
@@ -97,7 +81,7 @@
     }
 
     elements.resultCount.textContent = state.query
-      ? `${visible.length} matching question${visible.length === 1 ? "" : "s"}`
+      ? `${visible.length} closest answer${visible.length === 1 ? "" : "s"}`
       : `${data.items.filter((item) => item.type === "question").length} questions + ${data.items.filter((item) => item.type === "guide").length} guide pages`;
     elements.clearSearch.hidden = !state.query;
 
@@ -106,7 +90,12 @@
       return;
     }
 
-    elements.nav.innerHTML = data.groups.map((group) => {
+    const orderedGroups = [...data.groups];
+    if (state.query.trim()) orderedGroups.sort((a, b) => {
+      const first = (id) => { const index = visible.findIndex((item) => item.group === id); return index < 0 ? Infinity : index; };
+      return first(a.id) - first(b.id);
+    });
+    elements.nav.innerHTML = orderedGroups.map((group) => {
       const groupQuestions = visible.filter((question) => question.group === group.id);
       if (!groupQuestions.length) return "";
 
@@ -233,6 +222,83 @@
       panel.classList.remove("active");
     });
     elements.guidePage.innerHTML = page.html;
+    if (isQuestionMapPage) initializeMapSearch();
+  }
+
+  function initializeMapSearch() {
+    const grid = elements.guidePage.querySelector(".question-map-grid");
+    if (!grid) return;
+    grid.insertAdjacentHTML("beforebegin", `
+      <div class="map-search-tools">
+        <label for="map-search">Find an answer</label>
+        <div class="map-search-row">
+          <input id="map-search" type="search" placeholder="Type their question or a few keywords — typos are OK" autocomplete="off" aria-describedby="map-search-help map-search-status">
+          <button id="map-search-clear" class="button secondary" type="button" hidden>Clear</button>
+        </div>
+        <p id="map-search-help">Closest matches first. Try “stakeholder pushes back” or “juggle deadlines”. Enter opens the best match.</p>
+        <p id="map-search-status" role="status" aria-live="polite"></p>
+      </div>
+      <p id="map-search-empty" class="map-search-empty" hidden>No matching answers. Try a broader topic or a story name.</p>
+    `);
+    const input = elements.guidePage.querySelector("#map-search");
+    const clear = elements.guidePage.querySelector("#map-search-clear");
+    const status = elements.guidePage.querySelector("#map-search-status");
+    const empty = elements.guidePage.querySelector("#map-search-empty");
+    const groups = Array.from(grid.querySelectorAll(".question-map-group"));
+    const entries = Array.from(grid.querySelectorAll("[data-question-link]")).map((link) => {
+      const item = data.items.find((question) => question.id === link.dataset.questionLink);
+      if (item) {
+        link.title = item.question;
+        if (item.mapLabel) link.querySelector("b").textContent = item.mapLabel;
+      }
+      return { link, item, container: link.parentElement };
+    });
+    let bestMatch;
+    function filterMap() {
+      const searching = Boolean(input.value.trim());
+      const ranked = rankedResults(input.value);
+      const scores = new Map(ranked.map(({ item, score }, index) => [item.id, { score, index }]));
+      state.mapQueries[state.roleId] = input.value;
+      let count = 0;
+      entries.forEach(({ link, item }) => {
+        link.hidden = searching && !scores.has(item?.id);
+        if (!link.hidden) count += 1;
+      });
+      // Reorder within each bucket, then put the bucket with the best answer first.
+      const ordered = [...entries].sort((a, b) => searching
+        ? (scores.get(a.item?.id)?.index ?? Infinity) - (scores.get(b.item?.id)?.index ?? Infinity)
+        : a.item.number - b.item.number);
+      ordered.forEach(({ link, container }) => container.append(link));
+      bestMatch = searching ? entries.find(({ item }) => item?.id === ranked[0]?.item.id) : entries[0];
+      let buckets = 0;
+      const orderedGroups = [...groups];
+      if (searching) orderedGroups.sort((a, b) => {
+        const firstRank = (group) => Math.min(...Array.from(group.querySelectorAll("[data-question-link]")).map((link) => scores.get(link.dataset.questionLink)?.index ?? Infinity));
+        return firstRank(a) - firstRank(b);
+      });
+      orderedGroups.forEach((group) => {
+        group.hidden = !Array.from(group.querySelectorAll("[data-question-link]")).some((link) => !link.hidden);
+        if (!group.hidden) buckets += 1;
+        grid.append(group);
+      });
+      clear.hidden = !input.value;
+      empty.hidden = count > 0;
+      status.textContent = `${count} ${searching ? "closest " : ""}answer${count === 1 ? "" : "s"} in ${buckets} bucket${buckets === 1 ? "" : "s"}${searching && bestMatch ? ` · Best match: ${bestMatch.link.querySelector("b").textContent}` : ""}`;
+    }
+    input.value = state.mapQueries[state.roleId] || "";
+    input.addEventListener("input", filterMap);
+    clear.addEventListener("click", () => { input.value = ""; filterMap(); input.focus(); });
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        input.value = "";
+        filterMap();
+      } else if (event.key === "Enter") {
+        event.preventDefault();
+        if (bestMatch) selectQuestion(bestMatch.link.dataset.questionLink);
+      }
+    });
+    filterMap();
   }
 
   function renderOptionalNotes(notes) {
@@ -363,7 +429,9 @@
   }
 
   function isScriptSectionLabel(value) {
-    return /^[A-Z][A-Za-z0-9 &-]+$/.test(value.trim()) && value.trim().length <= 28;
+    const label = value.trim();
+    return (/^(Framework|Example): [A-Za-z0-9][A-Za-z0-9 &'’–/()-]*$/.test(label) && label.length <= 96)
+      || (/^[A-Z][A-Za-z0-9 &-]+$/.test(label) && label.length <= 28);
   }
 
   function renderCueParagraph(paragraph) {
@@ -476,11 +544,18 @@
   function handleKeyboard(event) {
     const tagName = document.activeElement?.tagName;
     const typing = tagName === "INPUT" || tagName === "TEXTAREA";
+    if (event.key === "Enter" && document.activeElement === elements.search) {
+      event.preventDefault();
+      const best = visibleQuestions()[0];
+      if (best) selectQuestion(best.id);
+      return;
+    }
 
     if ((event.key === "/" || (event.ctrlKey && event.key.toLowerCase() === "k")) && !typing) {
       event.preventDefault();
-      elements.search.focus();
-      elements.search.select();
+      const search = !elements.guidePage.hidden && elements.guidePage.querySelector("#map-search") || elements.search;
+      search.focus();
+      search.select();
       return;
     }
 
@@ -496,7 +571,7 @@
 
     if (typing || !["ArrowDown", "ArrowUp", "Enter"].includes(event.key)) return;
 
-    const visible = data.items.filter(matchesQuery);
+    const visible = visibleQuestions();
     if (!visible.length) return;
 
     const currentIndex = Math.max(0, visible.findIndex((question) => question.id === state.selectedId));
@@ -508,9 +583,6 @@
       event.preventDefault();
       document.activeElement?.blur();
       selectQuestion(visible[(currentIndex - 1 + visible.length) % visible.length].id);
-    } else if (event.key === "Enter" && document.activeElement === elements.search) {
-      event.preventDefault();
-      selectQuestion(visible[0].id);
     }
   }
 
